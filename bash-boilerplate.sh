@@ -7,13 +7,13 @@
 
 # http://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html
 
-_log_prefix="${BASH_SOURCE}:"
+_log_prefix="${BASH_SOURCE[0]}:"
 
 # NOTE: Set 'BASH_XTRACE=true' to get bash "stacktraces" and see where this script failed
 function handle_bash_xtrace() {
   bash_xtrace=${BASH_XTRACE:-false}
   if [[ ${bash_xtrace} == 'true' ]]; then
-    export PS4="+(\${BASH_SOURCE}:\${LINENO}): \${FUNCNAME[0]:+\${FUNCNAME[0]}(): }"
+    export PS4='+(${BASH_SOURCE[0]}:${LINENO}): ${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
     set -o xtrace
   fi
 }
@@ -30,12 +30,11 @@ set -o errtrace # AKA -E - any trap on ERR is inherited by subshell
 set -o noclobber # AKA -C - disallow '>' to overwrite file (see http://mywiki.wooledge.org/NoClobber)
 set -o pipefail # fail when pipelines contain an error (see http://www.gnu.org/software/bash/manual/html_node/Pipelines.html)
 
-# TODO: Not working on some environments, first executed line of script gets 'PROMPT_COMMAND: unbound variable'
-fd=0
-if [[ -t "${fd}" || -p /dev/stdin ]]; then
-  # only do this on interactive shells
-  set -o nounset # AKA -u - guard against unused variables (see http://mywiki.wooledge.org/BashFAQ/112)
-fi
+# Ensure PROMPT_COMMAND is defined (as empty) before enabling nounset,
+# so that shells whose PROMPT_COMMAND is left unbound do not trigger
+# 'unbound variable' at the first traced line.
+: "${PROMPT_COMMAND:=}"
+set -o nounset # AKA -u - guard against unused variables (see http://mywiki.wooledge.org/BashFAQ/112)
 
 function onexit() {
   local exit_status=${1:-$?}
